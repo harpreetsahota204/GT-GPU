@@ -300,14 +300,15 @@ handing back; verifier signs off with a report of commands + results.
 
 ---
 
-## 10. Decisions needed from the owner
+## 10. Owner decisions (settled 2026-12-05)
 
-1. **Code license**: MIT (recommended) vs Apache-2.0. Assets keep their own licenses.
-2. **Name**: keep the GTA-adjacent parody, or rename before public launch. This affects README,
-   package name, repo URL, and moderation policy.
-3. **Phase cadence**: cut over to `main` after each phase (recommended) vs one final cutover.
-4. **Hosting**: Vercel / Netlify / Cloudflare Pages (recommended: one with PR previews).
-5. **Agent logs**: archive to `docs/history/` (recommended) vs delete.
+1. **Code license**: MIT. `LICENSE`, `package.json` and the README badge already say so; assets
+   keep their own licenses.
+2. **Name**: keep the GTA-adjacent parody (Grand Theft GPU / San Silicon) for public launch.
+3. **Cadence**: keep stacking features on `main`; no release announcement for `v0.6.0` yet.
+4. **Hosting**: the Hugging Face Space (instrumented) plus GitHub Pages (telemetry-free), instead
+   of Vercel / Netlify / Cloudflare Pages. Assets stay on the pinned HF dataset.
+5. **Agent logs**: stay local only; they are never committed.
 
 ---
 

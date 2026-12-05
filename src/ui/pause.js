@@ -27,7 +27,7 @@ function controlRows() {
   return [
     [`${k('forward')} / ${k('back')} / ${k('left')} / ${k('right')} + ARROWS`, 'Move · drive'],
     [k('sprint'), 'Sprint'],
-    [`E / ${k('interact')} / ENTER`, 'Interact · enter / exit car'],
+    [`${k('interact')} / ENTER`, 'Interact · enter / exit car'],
     [jump === drift ? jump : `${jump} / ${drift}`, 'Jump (foot) · handbrake (car)'],
     ['CLICK + MOUSE', 'Look around'],
     [k('camera'), 'Change car camera'],
