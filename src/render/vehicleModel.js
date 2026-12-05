@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { loadGLTF } from '../core/assets.js';
-import { toonify, OCCLUDER_FADE, TOON } from '../core/toon.js';
+import { toonify, OCCLUDER_FADE, TOON, occluderFade } from '../core/toon.js';
 import { decimate } from '../core/decimate.js';
 import { clamp, floatGeometry } from '../utils/math.js';
 import { liveryClasses, liveryDetail } from '../entities/livery.js';
@@ -55,8 +55,6 @@ const templates = new Map();
 // floating blob). Both pools are invisible by day.
 const MAX_BEAMS = 64, MAX_GLOWS = 256;
 const _beamM = new THREE.Matrix4(), _beamLocal = new THREE.Matrix4(), _lightP = new THREE.Vector3(), _lightD = new THREE.Vector3();
-// The same smoothstep the occluder shader uses (core/toon.js): 1 inside the camera->player cylinder, 0 outside.
-const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 let beamPool = null, glowPool = null;
 
 function beamGeometry() {
@@ -166,23 +164,13 @@ export function syncVehicleLights(scene, vehicles, camera, night, pixelHeight) {
   // dithered out between camera and player leaves no visible body. These light pools live in their
   // own shaders; read the same test here so a hidden car does not leave two red dots floating.
   const cam = camera.position, foc = TOON.uFocus.value;
-  const cfx = foc.x - cam.x, cfy = foc.y + 1.2 - cam.y, cfz = foc.z - cam.z;
-  const sightL = Math.hypot(cfx, cfy, cfz) || 1;
-  const dx = cfx / sightL, dy = cfy / sightL, dz = cfz / sightL;
-  const occluded = (p) => {
-    const rx = p.x - cam.x, ry = p.y - cam.y, rz = p.z - cam.z;
-    const t = rx * dx + ry * dy + rz * dz;
-    if (!(t > 0 && t < sightL - 0.8)) return 0;
-    const perp = Math.hypot(rx - dx * t, ry - dy * t, rz - dz * t);
-    return 1 - smoothstep(1.7, 2.6, perp);
-  };
   for (const v of vehicles) {
     if (!v.group.visible || !v.tpl) continue;
     v.group.updateWorldMatrix(true, false);
     const dist = v.group.position.distanceTo(camera.position);
     const mw = v.group.matrixWorld;
     // the object origin + 1 m is what the occluder shader tests, so the lights match the body
-    const occFade = 1 - occluded(_lightD.set(v.group.position.x, v.group.position.y + 1, v.group.position.z));
+    const occFade = 1 - occluderFade(_lightD.set(v.group.position.x, v.group.position.y + 1, v.group.position.z), cam, foc);
     if (occFade <= 0.01) continue;
     // beam: attached to the nose, full within 30 m, gone by 70 m
     if (nb < MAX_BEAMS) {

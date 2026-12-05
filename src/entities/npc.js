@@ -87,12 +87,16 @@ export class NPC {
     p.set(pos.x, pos.y, pos.z);
     this.group.rotation.y = this.facing;
     this.avatar.root.rotation.x = r.pitch();
+    // a run-over adds a light roll while the body skids and a wobble while it pushes itself up (crowd peds get this
+    // from PedView; mission characters pose themselves here)
+    this.avatar.root.rotation.z = r.roll();
     this.avatar.updateLoco(0, dt);
     if (!r.done) return;
-    this.reacting = null; this.avatar.root.rotation.x = 0;
+    this.reacting = null; this.avatar.root.rotation.x = 0; this.avatar.root.rotation.z = 0;
     // back up: dust off / shake it out (a car), or an annoyed beat (knocked down on foot); maybe a line (Peds.hitCheck)
-    this.gotUp = r.kind || 'shove';
-    this.emote(r.kind === 'car' ? 'recover' : 'annoyed', 2.2);
+    const byCar = r.kind === 'car' || r.runover;
+    this.gotUp = r.runover ? 'runover' : r.kind || 'shove';
+    this.emote(byCar ? 'recover' : 'annoyed', 2.2);
     if (net && (net.rowClearance(p.x, p.z) < 0.3 || net.insideBuilding(p.x, p.z, 0.3))) p.set(this.home.x, groundY(this.home.x, this.home.z, 300) ?? p.y, this.home.z);
     this.body.setTranslation({ x: p.x, y: p.y + 0.9, z: p.z }, true);
   }

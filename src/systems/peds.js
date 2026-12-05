@@ -206,7 +206,11 @@ export class Peds {
       if (!p.loiter && !p.reacting) {
         if (p.planar < 0.08) {
           p.stopT = (p.stopT || 0) + dt;
-          if (p.stopT > 2.4 && !p.stopIdleOn) { p.stopIdleOn = true; p.view.setIdle(this.tagStopped(p)); }
+          if (p.stopT > 2.4 && !p.stopIdleOn) {
+            p.stopIdleOn = true;
+            // the clip is a lazy GLB load: clear the latch if it fails, or this person never gets a stop idle again
+            p.view.setIdle(this.tagStopped(p)).catch(() => { p.stopIdleOn = false; });
+          }
         } else if (p.planar > 0.2) { p.stopT = 0; p.stopIdleOn = false; }
       }
     }

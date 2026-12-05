@@ -266,7 +266,7 @@ export class Chatter {
     this.saidAt = new WeakMap();
     this.reactAt = new WeakMap();
     this.pending = null; // { who, text, in } reply waiting to show
-    this.stats = { lines: 0, bump: 0, dodge: 0, hit: 0, passFoot: 0, passCar: 0, cast: 0, chat: 0, last: '' };
+    this.stats = { lines: 0, bump: 0, dodge: 0, hit: 0, runover: 0, passFoot: 0, passCar: 0, cast: 0, chat: 0, last: '' };
     this.clock = 0;
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     // four bubbles: a sidewalk pair can both talk while a bump reaction still fits

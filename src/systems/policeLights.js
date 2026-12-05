@@ -3,6 +3,7 @@
 // draw calls. The pools lie flat on the road, so the car reads as a patrol unit from a distance and in the chase cam.
 import * as THREE from 'three';
 import { settings } from '../core/settings.js';
+import { TOON, occluderFade } from '../core/toon.js';
 
 const MAX_CARS = 4; // one traffic patrol at a time, plus a chaser or the test close-up
 const UP = new THREE.Vector3(0, 1, 0);
@@ -76,10 +77,11 @@ function makePools(scene) {
  * Args:
  *   scene: the game scene (the two pools are added on first use).
  *   vehicles: every vehicle; only kind === 'police' is lit.
+ *   camera: the active camera; its occluder fade hides a patrol car's lights with the car.
  *   night: 0..1 night blend; the whole effect fades with it and is absent by day.
  *   time: seconds (TOON.uTime); drives the red/blue alternation.
  */
-export function syncPoliceLights(scene, vehicles, night, time) {
+export function syncPoliceLights(scene, vehicles, camera, night, time) {
   if (!roof) makePools(scene);
   const show = night > 0.15;
   if (!show) {
@@ -108,13 +110,17 @@ export function syncPoliceLights(scene, vehicles, night, time) {
     if (n >= MAX_CARS * 2 || np >= MAX_CARS * 2) break;
     v.group.updateWorldMatrix(true, false);
     const p = v.group.position, q = v.group.quaternion;
+    // The lamps and pools are their own materials, so they must read the occluder fade themselves (core/toon.js):
+    // the car body dithers out between camera and player, and its lights have to go with it.
+    const occ = 1 - occluderFade(_p.set(p.x, p.y + 1, p.z), camera.position, TOON.uFocus.value);
+    if (occ <= 0.01) continue;
     const h = Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.x * q.x));
     // Roof lamps: follow the body's own tilt, sitting just above the roof. The model has no lamp role of its own on
     // the roof (its aKind 3/4 faces are the head and tail lamps), so the top of the body geometry is the mount.
     const geo = v.tpl.bodyGeo;
     if (!geo.boundingBox) geo.computeBoundingBox();
     const roofY = geo.boundingBox.max.y + 0.015;
-    const lampCols = [[-0.32, R, 0.08 * fade, 0.06 * fade], [0.32, 0.1 * fade, 0.32 * fade, B]];
+    const lampCols = [[-0.32, R * occ, 0.08 * fade * occ, 0.06 * fade * occ], [0.32, 0.1 * fade * occ, 0.32 * fade * occ, B * occ]];
     for (const [x, cr, cg, cb] of lampCols) {
       _p.set(x, roofY, 0.0).applyQuaternion(q).add(p);
       _m.compose(_p, q, _s.set(1, 1, 1));
@@ -125,7 +131,7 @@ export function syncPoliceLights(scene, vehicles, night, time) {
     // Ground pools: flat on the road (yaw only, never the chassis's pitch/roll), one red left and one blue right.
     _q.setFromAxisAngle(UP, h);
     const y = p.y + 0.035;
-    const poolCols = [[-1.15, PR, PR * 0.06, PR * 0.04], [1.15, PB * 0.05, PB * 0.22, PB]];
+    const poolCols = [[-1.15, PR * occ, PR * 0.06 * occ, PR * 0.04 * occ], [1.15, PB * 0.05 * occ, PB * 0.22 * occ, PB * occ]];
     for (const [x, cr, cg, cb] of poolCols) {
       _p.set(p.x + Math.cos(h) * x + Math.sin(h) * 0.35, y, p.z - Math.sin(h) * x + Math.cos(h) * 0.35);
       _m.compose(_p, _q, _s.set(3.0, 1, 4.2));

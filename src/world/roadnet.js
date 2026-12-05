@@ -73,8 +73,9 @@ function tunnelMouths(edges, { minDrop = 1.5, maxDist = 22 } = {}) {
 }
 
 /**
- * Tunnel mouths a car or player could fall into, with a barricade pose on the surface street just
- * back from the lip. A duplicated bore stub at the same point is ignored.
+ * Tunnel mouths a car or player could fall into, with a barricade pose on the lip: 2 m off the
+ * surface street's last point toward the bore mouth. A duplicated bore stub at the same point is
+ * ignored.
  * @returns {{x:number,z:number,y:number,dx:number,dz:number,width:number,drop:number}[]}
  */
 export function tunnelPortals(edges, opts = {}) {

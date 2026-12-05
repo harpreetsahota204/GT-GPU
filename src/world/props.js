@@ -335,15 +335,20 @@ export async function buildProps(net, scene, avoid = [], mapData = null) {
     const ax = -pt.dz, az = pt.dx; // across the mouth
     const yaw = Math.atan2(ax, az);
     const n = Math.max(3, Math.ceil(pt.width / 2.2));
+    // The row stands on whatever ground is under the pose. At a level mouth that is the surface height, but a steep
+    // approach (a 40 % grade) drops a couple of metres over the 2 m the pose sits off the surface endpoint, where a
+    // fixed pt.y left the barriers hanging in the air (the mouth south of the Stockton tunnel). Falls back to pt.y.
+    const gy = (x, z) => groundY(x, z, pt.y + 6, 20) ?? pt.y;
     for (let i = 0; i < n; i++) {
       const off = (i - (n - 1) / 2) * (pt.width / n);
-      P.jersey.push({ x: pt.x + ax * off, z: pt.z + az * off, y: pt.y, yaw, s: 1, fixed: true });
+      const x = pt.x + ax * off, z = pt.z + az * off;
+      P.jersey.push({ x, z, y: gy(x, z), yaw, s: 1, fixed: true });
     }
     // three's Y rotation maps local +x to (cos, 0, -sin): this turns the box's long axis across the mouth
     const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-az, ax));
     phys.world.createCollider(
       phys.R.ColliderDesc.cuboid(pt.width / 2, 1.5, 0.45)
-        .setTranslation(pt.x, pt.y + 1.3, pt.z)
+        .setTranslation(pt.x, gy(pt.x, pt.z) + 1.3, pt.z)
         .setRotation({ x: q.x, y: q.y, z: q.z, w: q.w })
         .setCollisionGroups(groups(G.BOUNDARY, ALL)), // BOUNDARY: solid for cars and people, ignored by ground rays
     );

@@ -117,7 +117,7 @@ export function startGameLoop(game) {
     for (const v of game.vehicles) v.render(phys.alpha, night);
     syncVehicleLights(scene, game.vehicles, camera, night, renderer.domElement.height);
     // police roof lamps + their coloured pools on the road: two batched draws, fake light (systems/policeLights.js)
-    syncPoliceLights(scene, game.vehicles, night, TOON.uTime.value);
+    syncPoliceLights(scene, game.vehicles, camera, night, TOON.uTime.value);
     const car = game.player.car;
     if (car) focus.copy(car.group.position);
     else focus.copy(game.founder.group.position);

@@ -45,6 +45,31 @@ export const OCCLUDER_FADE = {
   tail: 'if (occFaded > 0.5) gl_FragColor.a = 0.0;',
 };
 
+const smooth01 = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * The same occluder test as OCCLUDER_FADE, evaluated in JS for the light pools that live in their own shaders
+ * (vehicle beams and halos, police lamps and pools). Those pools have no body material to dither with, so they
+ * read the fade from the vehicle's centre 1 m up and must vanish with it. Returns 0..1, where 1 is fully hidden.
+ * @param {{x:number,y:number,z:number}} p Test point (the object's origin + 1 m, as the shader uses).
+ * @param {THREE.Vector3} cam Camera position.
+ * @param {THREE.Vector3} focus The player focus point.
+ * @returns {number} How hidden the object is: 0 visible, 1 fully occluded.
+ */
+export function occluderFade(p, cam, focus) {
+  const cfx = focus.x - cam.x, cfy = focus.y + 1.2 - cam.y, cfz = focus.z - cam.z;
+  const L = Math.hypot(cfx, cfy, cfz) || 1;
+  const dx = cfx / L, dy = cfy / L, dz = cfz / L;
+  const rx = p.x - cam.x, ry = p.y - cam.y, rz = p.z - cam.z;
+  const t = rx * dx + ry * dy + rz * dz;
+  if (!(t > 0 && t < L - 0.8)) return 0;
+  const perp = Math.hypot(rx - dx * t, ry - dy * t, rz - dz * t);
+  return 1 - smooth01(1.7, 2.6, perp);
+}
+
 const DIRECT = /* glsl */ `
 uniform vec3 uToonSun;
 float toonBand(float t) {
