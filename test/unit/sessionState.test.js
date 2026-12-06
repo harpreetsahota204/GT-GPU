@@ -8,11 +8,21 @@ const vec = (x, y, z) => ({ x, y, z });
 
 function fakeGame() {
   const ped = (x, z, extra = {}) => ({
-    cur: vec(x, 0, z), yaw: 1.234, planar: 0, loiter: false, parked: false, reacting: null,
-    tags: ['downtown'], group: { visible: true }, ...extra,
+    cur: vec(x, 0, z),
+    yaw: 1.234,
+    planar: 0,
+    loiter: false,
+    parked: false,
+    reacting: null,
+    tags: ['downtown'],
+    group: { visible: true },
+    ...extra,
   });
   const vehicle = (kind, x, z, speed, visible = true) => ({
-    kind, speed, group: { visible, position: vec(x, 0.4, z) }, heading: () => 0.5,
+    kind,
+    speed,
+    group: { visible, position: vec(x, 0.4, z) },
+    heading: () => 0.5,
   });
   return {
     mode: 'foot',
@@ -21,7 +31,10 @@ function fakeGame() {
     founder: { cur: vec(10, 1, 20) },
     player: {
       car: {
-        kind: 'muscle', speed: -7.5, group: { position: vec(12, 0.5, 22) }, heading: () => 1.5,
+        kind: 'muscle',
+        speed: -7.5,
+        group: { position: vec(12, 0.5, 22) },
+        heading: () => 1.5,
       },
     },
     missions: { step: 'grabGPU', objText: 'Grab the <b>GPU</b>', objSub: 'Press <b>F</b>' },
@@ -64,7 +77,10 @@ test('visible pedestrians and vehicles in range are logged with their motion sta
   assert.equal(s.peds[0].tags, 'downtown');
   assert.equal(s.peds[2].tags, null);
   // Only visible, in-range vehicles; the player's own car is flagged.
-  assert.deepEqual(s.vehicles.map((v) => v.kind), ['taxi', 'police']);
+  assert.deepEqual(
+    s.vehicles.map((v) => v.kind),
+    ['taxi', 'police'],
+  );
   assert.equal(s.vehicles[0].speed, 3);
   assert.equal(s.vehicles[0].player, false);
   assert.equal(s.vehicles[1].player, false);
