@@ -40,7 +40,7 @@ function fakeGame() {
     missions: { step: 'grabGPU', objText: 'Grab the <b>GPU</b>', objSub: 'Press <b>F</b>' },
     peds: {
       list: [
-        ped(11, 21), // walking
+        ped(11, 21), // standing still: idle
         ped(12, 22, { planar: 2 }), // walk
         ped(500, 500), // out of range
         ped(13, 23, { loiter: true, tags: [] }),
