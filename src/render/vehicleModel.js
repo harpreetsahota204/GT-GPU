@@ -37,7 +37,9 @@ export const CAR_MODELS = {
   // Four Poly Pizza cars prepared to the dataset convention (metres, +z front, tyres on y = 0): authored flat-colour
   // materials, separate wheel meshes renamed wheel_*, no embedded textures. Lamps are carried by their own
   // light-named materials; the hauler's lamps are painted into flat faces, so it gets the same lamp patches as the kei.
-  retro: { url: 'vehicles-objaverse/objects/retro-coupe-c7vlpq8d/retro-coupe-c7vlpq8d.glb', paint: /^Body\.001$/, wheel: /^wheel_/, mass: 1.1 },
+  // unlit: materials named like a lamp that aren't one. The retro's grey "Tailights" is its exhaust tips and two small
+  // trim pieces at the B-pillar; its red tail lamps are "Brakelights.001".
+  retro: { url: 'vehicles-objaverse/objects/retro-coupe-c7vlpq8d/retro-coupe-c7vlpq8d.glb', paint: /^Body\.001$/, wheel: /^wheel_/, mass: 1.1, unlit: /^Tailights$/ },
   wedge: { url: 'vehicles-objaverse/objects/wedge-coupe-1uzkezel/wedge-coupe-1uzkezel.glb', paint: /^Chasis$/, wheel: /^wheel_/, mass: 1.0 },
   gt: { url: 'vehicles-objaverse/objects/grand-tourer-ahkctyav/grand-tourer-ahkctyav.glb', paint: /^chasis_NONE$/, wheel: /^wheel_/, mass: 1.2 },
   hauler: {
@@ -305,19 +307,44 @@ function creaseNormals(g, crease) {
   g.attributes.normal.needsUpdate = true;
 }
 
-// Material name -> aKind. Lights go by where they sit: some models use one "headlights" material for both ends.
-function kindOf(m, def) {
+// kindOf's role for a lamp material that doesn't say which end it lights: shadeBody resolves it to 3 or 4 by where
+// each face sits, so this value never reaches a built geometry (the shader would draw it as the lidar ring).
+const LAMP_EITHER = 6;
+// Name words are matched at the start of a word (not after a letter): "Details" holds "tail", and with a bare
+// /tail/ every one of the retro's detail, chair and interior materials lit as a lamp (over 1,200 faces).
+// Explicit tail lamps: "TailLights", the retro's "Tailights", "Brakelights.001", the gt's "redlight", "Red_lights".
+const TAIL_NAME = /(?<![a-z])(tail|brake.?light|red.?light|rear.?light|back.?light)/;
+// Side and amber markers (the retro's orange "Sidelights", the gt's "ambar", the wedge's "ambar_lights") are coloured
+// trim, not head or tail lamps.
+const MARKER_NAME = /(?<![a-z])(side.?light|side.?marker|amber|ambar|indicator|blinker|turn.?signal)/;
+
+/**
+ * Material -> aKind role. Explicit tail/brake/red-light names (and a red glow) are tail lamps wherever their faces
+ * sit. Any other light-named material, headlights included, is LAMP_EITHER, cut by position in shadeBody: the compact
+ * and the mini light both ends with one "headlights" material, the van with one "light". Before the explicit tail
+ * names won, the gt's "redlight" matched the generic "light" and went through that cut (it stayed red only because
+ * every face of it sits aft of mid-Z; tails that wrap round the sides past the cut would have come out half white),
+ * and the retro's orange "Sidelights" and the wedge's "ambar_lights" were cut into white and red lamps.
+ *
+ * Args:
+ *   m: a source glTF material.
+ *   def: the model's CAR_MODELS entry.
+ * Returns:
+ *   0 trim, 1 paint, 2 glass, 4 tail lamp, or LAMP_EITHER (a lamp: 3 or 4 by position).
+ */
+export function kindOf(m, def) {
   const name = (m.name || '').toLowerCase();
   if (def.paint instanceof RegExp && def.paint.test(m.name || '')) return 1;
   if (/window|glass/.test(name)) return 2;
-  if (/tail|backlight/.test(name)) return 4;
-  if (/headlight|light/.test(name)) return 3;
-  // unnamed materials ("Material.004"): a glowing one is a lamp, red a tail lamp, white a headlamp (the muscle car's
-  // tail strip is white with a red glow, so its colour never read as a lamp). An orange glow is a marker strip: trim.
+  if (MARKER_NAME.test(name) || (def.unlit instanceof RegExp && def.unlit.test(m.name || ''))) return 0;
+  if (TAIL_NAME.test(name)) return 4;
+  if (/light/.test(name)) return LAMP_EITHER;
+  // unnamed materials ("Material.004"): a glowing one is a lamp, red a tail lamp, white a lamp by position (the muscle
+  // car's tail strip is white with a red glow, so its colour never read as a lamp). An orange glow is a marker strip: trim.
   const e = m.emissive;
   if (e && Math.max(e.r, e.g, e.b) > 0.3) {
     if (e.r > 0.3 && e.g < 0.2 * e.r && e.b < 0.3 * e.r) return 4;
-    if (Math.min(e.r, e.g, e.b) > 0.6 * Math.max(e.r, e.g, e.b)) return 3;
+    if (Math.min(e.r, e.g, e.b) > 0.6 * Math.max(e.r, e.g, e.b)) return LAMP_EITHER;
   }
   return 0;
 }
@@ -842,7 +869,13 @@ function shadeBody(S, tris, def, box) {
       const d = Math.max(...[r, g, b].map((x, q) => Math.abs(Math.sqrt(x) - Math.sqrt(ref[q]))));
       if (d < 0.1) setK(t, (k = 1));
     }
-    if (k >= 3) setK(t, (k = cz > (box.min.z + box.max.z) / 2 ? 3 : 4));
+    // Only a lamp material that serves both ends (kindOf's LAMP_EITHER: the compact's and the mini's "headlights", the
+    // van's "light") is cut at mid-Z: headlamp forward, tail lamp aft. An explicit tail lamp keeps its role wherever it
+    // sits, so lamps that wrap round the sides past the cut stay red.
+    // A tail lamp on the nose (front 30 %, far past any wrap) is coloured trim, not a glowing brake light: the wedge's
+    // "Red_lights" has four faces under its headlamps.
+    if (k === LAMP_EITHER) setK(t, (k = cz > (box.min.z + box.max.z) / 2 ? 3 : 4));
+    else if (k === 4 && cz > box.max.z - L * 0.3) setK(t, (k = 0));
     else if (k === 0 && !hasLights && !def.livery && area(t) < 0.01) {
       // lights painted into a texture: a small bright pale face on the nose, a small red one on the tail (a face
       // over 100 cm2 is a panel: the bus's white front band and the fire truck's red tail would glow as slabs; and
