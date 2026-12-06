@@ -36,6 +36,7 @@ import { Ride } from '../systems/ride.js';
 import { Intro } from '../systems/intro.js';
 import { prefetchBoot } from '../core/prefetch.js';
 import { buildDistrictIndex, districtAt } from '../world/district.js';
+import { installSessionState } from '../systems/sessionState.js';
 
 // Test-only modules are loaded on demand. A normal production boot neither downloads nor
 // parses the harness; ?test=1 pulls these chunks in parallel before the world is built.
@@ -182,6 +183,9 @@ await game.missions.init();
 // needs first (avatar.js atlasCrowdBodies). Everything that reads peds.list copes with it growing meanwhile.
 const pedT0 = performance.now();
 game.peds = new Peds(game, new FootGraph(pathsData, net), 22);
+// The Space build enables a per-second world-state sampler for its dataset recorder (video +
+// inputs + what the world was doing); every other build compiles it out entirely.
+installSessionState(game);
 const loiterSpots = []; // storefront groups on both sidewalks ahead of spawn (pairs face each other)
 {
   const far = -acrossStreet(spawn.half, ZONE.walk, ZONE.walk); // the far side's walk line
