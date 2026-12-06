@@ -18,11 +18,17 @@ const PED_RANGE = 150, VEH_RANGE = 220;
 export const SESSION_STATE_SCHEMA = 1;
 
 /**
- * True when this build was compiled for the Space's session recorder. `import.meta.env` is
- * undefined under the plain-Node test runner, hence the guard.
+ * True when this build was compiled for the Space's session recorder.
+ *
+ * Written so Vite can substitute it at build time: `typeof import.meta.env` and
+ * `import.meta.env.VITE_SESSION_STATE` are both replaced by literals, the expression folds to
+ * a constant, and in a normal build `installSessionState`'s body (and the global's name) is
+ * stripped entirely. The space packager relies on that to tell the two builds apart. Under the
+ * plain-Node test runner `import.meta.env` is undefined, which the `typeof` check covers.
  * @type {boolean}
  */
-export const SESSION_STATE_ENABLED = (import.meta.env ?? {}).VITE_SESSION_STATE === '1';
+export const SESSION_STATE_ENABLED =
+  typeof import.meta.env !== 'undefined' && import.meta.env.VITE_SESSION_STATE === '1';
 
 /**
  * One event argument reduced to something JSON-safe and small.
