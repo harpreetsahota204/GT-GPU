@@ -52,6 +52,9 @@ export const SECONDARY_BINDINGS = Object.freeze({
   right: Object.freeze(['ArrowRight']),
   sprint: Object.freeze(['ShiftRight']),
   boost: Object.freeze(['ShiftRight']),
+  // E is the pre-remap interact key: ecosystem muscle memory, kept as a fixed alias of the
+  // remappable interact verb so entering, talking, grabbing and riding all accept it.
+  interact: Object.freeze(['KeyE']),
 });
 
 // KeyboardEvent.code values are capitalised and alphanumeric (KeyW, Digit1, ArrowUp, F12, ...).

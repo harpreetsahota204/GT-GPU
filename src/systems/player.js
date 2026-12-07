@@ -76,7 +76,7 @@ export class PlayerControl {
   frame() {
     const g = this.g;
     if (g.founder.reacting) return; // knocked down: no verbs until back on their feet
-    if (settings.actionHit('interact') || input.hit('Enter') || (input.hit('KeyE') && this.car)) {
+    if (settings.actionHit('interact') || input.hit('Enter')) {
       const ride = g.ride;
       if (this.car) this.exitCar();
       else if (ride && ride.item) { if (!ride.tryDock()) ride.dismount(); } // an empty dock in reach takes it first

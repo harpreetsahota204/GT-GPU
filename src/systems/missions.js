@@ -461,7 +461,7 @@ export class Missions {
       const d = this.dialog;
       const line = d.lines[d.i];
       g.hud.dialogue(line[0], line[1], `<b>${interactKey()}</b> ${d.i < d.lines.length - 1 ? 'continue' : line[2] || 'got it'}`);
-      if (settings.actionHit('interact') || input.hit('KeyE') || input.hit('Enter') || input.hit('Space')) {
+      if (settings.actionHit('interact') || input.hit('Enter') || input.hit('Space')) {
         d.i++;
         g.events.emit('talkBlip');
         if (d.i >= d.lines.length) {
@@ -484,7 +484,7 @@ export class Missions {
       carSpeed: g.player.car ? g.player.car.speed : null,
       heat: g.heat.heat,
       // the remappable interact verb (F by default) plus E as the old alias; the pause card lists the bound key
-      interact: input.hit('KeyE') || settings.actionHit('interact'),
+      interact: settings.actionHit('interact'),
       demoT: this.demoT || 0,
       lootTaken: !!(loot && loot.taken),
       positions: {

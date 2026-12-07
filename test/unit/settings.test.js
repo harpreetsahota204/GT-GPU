@@ -40,6 +40,24 @@ test('defaults reproduce the original bindings', () => {
   }
   assert.deepEqual(SECONDARY_BINDINGS.sprint, ['ShiftRight']);
   assert.deepEqual(SECONDARY_BINDINGS.boost, ['ShiftRight']);
+  // E is the pre-remap interact key and stays a fixed alias of the interact verb
+  assert.deepEqual(SECONDARY_BINDINGS.interact, ['KeyE']);
+});
+
+test('the interact verb answers to its bound key and the E alias', () => {
+  const pressed = new Set();
+  const input = { down: (c) => pressed.has(c), hit: (c) => pressed.has(c) };
+  const s = createSettings({ storage: createMemoryStorage(), matchMedia: noReduce, input });
+  pressed.add('KeyF');
+  assert.equal(s.actionHit('interact'), true);
+  pressed.clear();
+  pressed.add('KeyE');
+  assert.equal(s.actionHit('interact'), true);
+  s.set({ keymap: { interact: 'KeyG' } });
+  pressed.clear();
+  assert.equal(s.actionHit('interact'), false);
+  pressed.add('KeyG');
+  assert.equal(s.actionHit('interact'), true);
 });
 
 test('settings persist and survive a reload', () => {
