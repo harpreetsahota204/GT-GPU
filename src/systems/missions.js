@@ -287,7 +287,7 @@ export class Missions {
     const S = {
       talkVC: () => { this.npcs.vc.marker.visible = true; this.target = this.npcs.vc.pos; return ['Talk to the VC', `Walk up to <b>Vance</b> and press <b>${interactKey()}</b>`] },
       grabGPU: () => { this.target = this.dockGPU.pos; this.dockGPU.respawn(); return ['Steal the GPU off the loading dock', `Cross the street · <b>${interactKey()}</b> to grab`] },
-      escape: () => { this.target = null; return ['Lose the lab security', 'Get in your car (<b>F</b>) · break line of sight'] },
+      escape: () => { this.target = null; return ['Lose the lab security', `Get in your car (<b>${interactKey()}</b>) · break line of sight`] },
       deliver1: () => { this.hqMarker.visible = true; this.target = this.hq; return ['Bring the GPU to the garage HQ', 'Follow the arrow · stop in the ring'] },
       talkAnon: () => { this.showCrew(); this.npcs.anon.marker.visible = true; this.target = this.npcs.anon.pos; return ['Hear out the anon account', '<b>@gpu_whale</b> has a tip'] },
       ram: () => { this.target = this.courier ? this.courier.curP : null; return ['Take down the GPU courier van', `Ram it in a car · hits ${this.rams || 0}/3`] },
@@ -534,7 +534,7 @@ export class Missions {
         }
         const p = this.escapePick;
         const turn = car && p && p.dir !== 'either' ? `<b>TURN ${p.dir.toUpperCase()}</b>${p.street ? ' onto ' + p.street : ''}` : null;
-        this.objSub = !car ? 'Get in your car (<b>F</b>) · break line of sight'
+        this.objSub = !car ? `Get in your car (<b>${interactKey()}</b>) · break line of sight`
           : g.heat.anySeen ? (turn ? `${turn} — a building between you and them` : 'They see you — <b>corners, alleys, drifts</b> break their sight')
             : g.heat.droneSees ? 'The drone watches, but heat still drains — <b>keep moving</b>'
               : 'Out of sight… heat draining';
@@ -569,7 +569,7 @@ export class Missions {
       });
     }
     if (st === 'demoDay') {
-      this.objSub = `Get there in <span class="num">${Math.max(0, Math.ceil(this.demoT))}</span>s ${g.player.car ? '' : '· get in a car (<b>F</b>)'}`;
+      this.objSub = `Get there in <span class="num">${Math.max(0, Math.ceil(this.demoT))}</span>s ${g.player.car ? '' : `· get in a car (<b>${interactKey()}</b>)`}`;
       if (d.kind === 'demoArrived') {
         this.addCash(80000, 'Demo Day hype: $80,000');
         this.crew.push('Blaze'); g.heat.drainMul = 1.6;
@@ -634,7 +634,7 @@ export class Missions {
     const pct = Math.round((100 * P.box) / BOX_TIME);
     this.objText = `Stop the ${R.name} poaching van`;
     this.objSub = !P.adaIn ? 'It\'s pulling up for Ada — <b>block its lane</b> before she gets in'
-      : !car ? 'Get in a car (<b>F</b>) · it\'s taking Ada to their signing'
+      : !car ? `Get in a car (<b>${interactKey()}</b>) · it's taking Ada to their signing`
         : P.box > 0 ? `BOXED IN <span class="num">${pct}%</span> — hold it there`
           : `Get <b>in front</b> of it in its lane and stop · signing in <span class="num">${Math.round(P.distLeft())}</span> m`;
   }

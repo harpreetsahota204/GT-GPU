@@ -7,7 +7,7 @@
 // Street rules: full speed on the carriageway, walking pace on the sidewalk; traffic brakes for the rider as it does
 // for anyone in its lane. A car striking the rider throws them off (the founder's hit reaction) and the machine falls.
 import * as THREE from 'three';
-import { settings } from '../core/settings.js';
+import { settings, keyLabel } from '../core/settings.js';
 import { rayToi, G, groundY } from '../core/physics.js';
 import { HitReaction } from '../entities/hitreaction.js';
 import { kerbStepMove, STEP } from '../sim/kerbstep.js';
@@ -241,10 +241,10 @@ export class Ride {
       // bike-share docks take bicycles (scooters are dockless: their prompt stays "Hop off")
       this.dockTarget = this.item.kind === 'bike' ? this.m.nearestDock(f.cur.x, f.cur.z) : null;
       if (this.dockTarget) {
-        if (hud.promptT < 0.149) hud.prompt(`<b>F</b> Return the ${this.spec.name} to the dock`);
+        if (hud.promptT < 0.149) hud.prompt(`<b>${keyLabel(settings.actionCode('interact'))}</b> Return the ${this.spec.name} to the dock`);
         return;
       }
-      if (hud.promptT < 0.149) hud.prompt(`<b>F</b> Hop off${this.onWalk ? ' · sidewalk: walking pace' : ''}`);
+      if (hud.promptT < 0.149) hud.prompt(`<b>${keyLabel(settings.actionCode('interact'))}</b> Hop off${this.onWalk ? ' · sidewalk: walking pace' : ''}`);
       return;
     }
     this.dockTarget = null;
@@ -252,7 +252,7 @@ export class Ride {
     const n = this.nearest();
     if (!n) return;
     const c = g.player.nearestCar(3.0);
-    if (!c || n.d < g.player.carDist(c)) hud.prompt(`<b>F</b> Ride the ${RIDE_SPEC[n.item.kind].name}`);
+    if (!c || n.d < g.player.carDist(c)) hud.prompt(`<b>${keyLabel(settings.actionCode('interact'))}</b> Ride the ${RIDE_SPEC[n.item.kind].name}`);
   }
 
   render(dt) {

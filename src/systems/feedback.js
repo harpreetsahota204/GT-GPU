@@ -5,6 +5,7 @@ import { phys } from '../core/physics.js';
 import { Guide } from './guide.js';
 import { Chatter } from './chatter.js';
 import { Stunts } from './stunts.js';
+import { keyLabel, settings } from '../core/settings.js';
 
 // '0.4 mi' (or feet under a tenth of a mile)
 const dist = (m) => (m < 161 ? `${Math.round(m * 3.28084)} ft` : `${(m / 1609.34).toFixed(1)} mi`);
@@ -110,7 +111,7 @@ export function wireFeedback(game) {
       // mission prompts (talk/grab) set this frame win over the get-in prompt
       if (!car && game.mode === 'foot' && !game.player.entering && !f.reacting && hud.promptT < 0.149) {
         const c = game.player.nearestCar(3.0);
-        if (c) hud.prompt('<b>F</b> Get in');
+        if (c) hud.prompt(`<b>${keyLabel(settings.actionCode('interact'))}</b> Get in`);
       }
       if (car && game.player.stuckT > 1.2) hud.prompt('<b>R</b> Back onto the road');
       // drift feedback
