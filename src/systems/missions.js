@@ -10,7 +10,7 @@ import { Vehicle } from '../entities/vehicle.js';
 import { LaneAI } from './traffic.js';
 import { Poach, BOX_TIME } from './poach.js';
 import { updateMarkerVisibility } from './markerOcclusion.js';
-import { settings } from '../core/settings.js';
+import { settings, keyLabel } from '../core/settings.js';
 
 export const CAST = {
   vc: { name: 'Vance Capitale · VC', avatar: 'business-male-01', idle: 'm-idle-neutral-03', talk: 'm-gestic-talk-neutral-02', color: '#3EE6FF' },
@@ -21,6 +21,11 @@ export const CAST = {
 };
 
 export const STAGES = ['GARAGE', 'SEED', 'SERIES A', 'IPO'];
+
+/** The player's bound interact key, as shown in prompts and the objective line (F by default). */
+const interactKey = () => keyLabel(settings.actionCode('interact'));
+/** Prompt text from the pure state machine (which says E) shown with the bound key. */
+const keyed = (text) => text.replace('<b>E</b>', `<b>${interactKey()}</b>`);
 
 // ---------------------------------------------------------------------------------------------
 // Pure mission state machine: transition tables + predicates over a plain state snapshot.
@@ -37,7 +42,10 @@ export const TALK_DONE_STEP = Object.freeze({
   talkRecruiter: 'talkDoomer',
 });
 
-/** HUD prompt shown when the player is close enough to talk. */
+/**
+ * HUD prompt shown when the player is close enough to talk. The `E` is a placeholder for the interact key: the HUD
+ * draws these through `keyed()`, which swaps in the key the player actually has bound (F by default).
+ */
 export const TALK_PROMPT = Object.freeze({
   talkVC: '<b>E</b> Talk to Vance',
   talkAnon: '<b>E</b> Talk to @gpu_whale',
@@ -277,13 +285,13 @@ export class Missions {
     if (this.escapeNav) this.escapeNav.visible = false;
     this.escapePick = null;
     const S = {
-      talkVC: () => { this.npcs.vc.marker.visible = true; this.target = this.npcs.vc.pos; return ['Talk to the VC', 'Walk up to <b>Vance</b> and press <b>E</b>'] },
-      grabGPU: () => { this.target = this.dockGPU.pos; this.dockGPU.respawn(); return ['Steal the GPU off the loading dock', 'Cross the street · <b>E</b> to grab'] },
+      talkVC: () => { this.npcs.vc.marker.visible = true; this.target = this.npcs.vc.pos; return ['Talk to the VC', `Walk up to <b>Vance</b> and press <b>${interactKey()}</b>`] },
+      grabGPU: () => { this.target = this.dockGPU.pos; this.dockGPU.respawn(); return ['Steal the GPU off the loading dock', `Cross the street · <b>${interactKey()}</b> to grab`] },
       escape: () => { this.target = null; return ['Lose the lab security', 'Get in your car (<b>F</b>) · break line of sight'] },
       deliver1: () => { this.hqMarker.visible = true; this.target = this.hq; return ['Bring the GPU to the garage HQ', 'Follow the arrow · stop in the ring'] },
       talkAnon: () => { this.showCrew(); this.npcs.anon.marker.visible = true; this.target = this.npcs.anon.pos; return ['Hear out the anon account', '<b>@gpu_whale</b> has a tip'] },
       ram: () => { this.target = this.courier ? this.courier.curP : null; return ['Take down the GPU courier van', `Ram it in a car · hits ${this.rams || 0}/3`] },
-      grabCrate: () => { this.target = this.crate.pos; return ['Grab the dropped GPU crate', '<b>E</b> to grab'] },
+      grabCrate: () => { this.target = this.crate.pos; return ['Grab the dropped GPU crate', `<b>${interactKey()}</b> to grab`] },
       deliver2: () => { this.hqMarker.visible = true; this.target = this.hq; return ['Bring the crate to the garage', 'Lose any heat on the way'] },
       talkHype: () => { this.npcs.hype.marker.visible = true; this.target = this.npcs.hype.pos; return ['Talk to Blaze the hype beast', 'He wants a ride'] },
       demoDay: () => { this.zone = this.makeZone(this.demo, 0xFF5A5F); this.target = this.demo; return ['Drive Blaze to Demo Day', 'Beat the clock'] },
@@ -452,7 +460,7 @@ export class Missions {
     if (this.dialog) {
       const d = this.dialog;
       const line = d.lines[d.i];
-      g.hud.dialogue(line[0], line[1], d.i < d.lines.length - 1 ? '<b>E</b> continue' : '<b>E</b> ' + (line[2] || 'got it'));
+      g.hud.dialogue(line[0], line[1], `<b>${interactKey()}</b> ${d.i < d.lines.length - 1 ? 'continue' : line[2] || 'got it'}`);
       if (settings.actionHit('interact') || input.hit('KeyE') || input.hit('Enter') || input.hit('Space')) {
         d.i++;
         g.events.emit('talkBlip');
@@ -496,7 +504,7 @@ export class Missions {
     });
 
     if (d.kind === 'talk' && d.npc === 'vc') {
-      g.hud.prompt(d.prompt);
+      g.hud.prompt(keyed(d.prompt));
       if (d.interact) this.say(this.npcs.vc, [
         ['Vance Capitale', 'You\'re the one pitching “agents that pitch agents”? Adorable. No compute, no term sheet.'],
         ['Vance Capitale', 'Hallucinate Labs just left a GPU on their loading dock. Across the street. <i>I never said that.</i>'],
@@ -504,7 +512,7 @@ export class Missions {
       ], () => this.setStep(d.next));
     }
     if (d.kind === 'grab' && loot) {
-      g.hud.prompt(d.prompt);
+      g.hud.prompt(keyed(d.prompt));
       if (d.interact) {
         loot.take(); this.gpus++;
         g.events.emit('grab');
@@ -532,7 +540,7 @@ export class Missions {
               : 'Out of sight… heat draining';
       }
     }
-    if (d.kind === 'deliverBlocked') g.hud.prompt(d.prompt);
+    if (d.kind === 'deliverBlocked') g.hud.prompt(keyed(d.prompt));
     else if (d.kind === 'deliver') {
       if (st === 'deliver1') {
         this.addCash(50000, 'Seed round: $50,000'); this.advanceStage(); this.setStep(d.next);
@@ -544,7 +552,7 @@ export class Missions {
       }
     }
     if (d.kind === 'talk' && d.npc === 'anon') {
-      g.hud.prompt(d.prompt);
+      g.hud.prompt(keyed(d.prompt));
       if (d.interact) this.say(this.npcs.anon, [
         ['@gpu_whale', 'ser. a courier van full of datacenter cards is doing laps of SoMa right now. white van. no escort.'],
         ['@gpu_whale', 'tap it three times and the back doors pop. i\'m just an anon with a feeling. not financial advice.', 'say less'],
@@ -552,7 +560,7 @@ export class Missions {
     }
     if (d.kind === 'ram' && d.target) this.target = d.target;
     if (d.kind === 'talk' && d.npc === 'hype') {
-      g.hud.prompt(d.prompt);
+      g.hud.prompt(keyed(d.prompt));
       if (d.interact) this.say(this.npcs.hype, [
         ['Blaze', 'BRO. Demo Day starts in like ninety seconds and my scooter got repo\'d by a robotaxi.'],
         ['Blaze', 'Get me to the Mosc-1 Center and I\'ll post your startup to my 400k followers. Thread incoming. 🧵', 'let\'s ride'],
@@ -576,14 +584,14 @@ export class Missions {
       }
     }
     if (d.kind === 'talk' && d.npc === 'recruiter') {
-      g.hud.prompt(d.prompt);
+      g.hud.prompt(keyed(d.prompt));
       if (d.interact) this.say(this.npcs.recruiter, [
         ['Priya Poach', 'Your cap table is three GPUs and a dream. Series A investors want a <i>name</i>.'],
         ['Priya Poach', 'Dr. Ada Doom just rage-quit a frontier lab. She\'s outside the data center, warning pigeons about the singularity.', 'I\'ll find her'],
       ], async () => { await this.spawnDoomer(); this.setStep(d.next); });
     }
     if (d.kind === 'talk' && d.npc === 'doomer') {
-      g.hud.prompt(d.prompt);
+      g.hud.prompt(keyed(d.prompt));
       if (d.interact) this.say(this.npcs.doomer, [
         ['Dr. Ada Doom', 'Let me guess. You want to "move fast". Everyone wants to move fast. Nobody wants to move <i>carefully</i>.'],
         ['You', 'We\'ll have an off switch. A big red one. Possibly two.'],
