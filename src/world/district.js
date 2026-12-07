@@ -9,7 +9,7 @@
 //  - park pockets (parks.js sites placed by props.js: lawn beds and plazas)
 //  - spawn centrality: the downtown end of the map vs the fringe
 //
-// Nothing here is gameplay state or random: build() is deterministic and tagsAt() is a pure read.
+// Nothing here is gameplay state or random: buildDistrictIndex() is deterministic and districtAt() is a pure read.
 import { DRIVABLE } from './roadnet.js';
 
 // 24 m cells: a city block, fine enough to separate an office frontage from the park across the street, and
@@ -23,7 +23,7 @@ const DOWNTOWN_R = 260;
 /**
  * Scores every map signal into a coarse grid. `footprints`: RoadNet's set-back footprints (type, cx, cz, h, fp),
  * `streets`: sf-city/streets.json, `pois`: sf-city/pois.json, `parks`: placed park pockets ({ x, z, r } or lawn
- * entries with { x, z, s }), `spawn`: the player's spawn point. Returns an index for tagsAt().
+ * entries with { x, z, s }), `spawn`: the player's spawn point. Returns an index for districtAt().
  */
 export function buildDistrictIndex({ footprints = [], streets = null, pois = [], parks = [], spawn = null } = {}) {
   // bbox over the map data (streets cover more than buildings; POIs fill in the piers and parks)
@@ -147,12 +147,4 @@ export function districtAt(index, x, z) {
   // Fringe streets with no POI use but plenty of housing are residential; anything else is the plain default.
   if (!tags.length) tags.push(scores.residential >= 1.0 ? 'residential' : dow ? 'downtown' : 'default');
   return { tags, primary: tags[0], scores };
-}
-
-/** The score of one tag at a point (telemetry; same lookup as districtAt). */
-export function tagScore(index, tag, x, z) {
-  if (!index || !index.nx) return 0;
-  const i = Math.floor((x - index.x0) / index.cell), j = Math.floor((z - index.z0) / index.cell);
-  if (i < 0 || j < 0 || i >= index.nx || j >= index.nz) return 0;
-  return (index.score[tag] && index.score[tag][j * index.nx + i]) || 0;
 }

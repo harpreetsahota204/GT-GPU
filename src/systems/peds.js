@@ -42,9 +42,8 @@ export class Peds {
     return pickLoiter(p.tags, p.sex);
   }
   tagStopped(p) {
-    const tags = this.regionTags(p.cur.x, p.cur.z);
-    p.tags = tags;
-    return pickStopIdle(tags, p.sex);
+    p.tags = this.regionTags(p.cur.x, p.cur.z);
+    return pickStopIdle(p.tags, p.sex);
   }
   /** Night blend 0..1 (the sky owns the value); 0 when the game has no sky (unit tests). */
   night() {
@@ -184,7 +183,7 @@ export class Peds {
       // a new body in a new area: its own idle/loiter deck for where it now stands (setBody put the neutral sex
       // idle on; loiterers get their tag's standing clip back)
       p.tags = this.regionTags(p.cur.x, p.cur.z);
-      if (p.loiter) await p.view.setIdle(pickLoiter(p.tags, p.sex, Math.random));
+      if (p.loiter) await p.view.setIdle(pickLoiter(p.tags, p.sex));
     } catch (e) { console.warn('ped reskin', e); } finally { p.reskinning = false; }
   }
 
@@ -566,15 +565,14 @@ export class Peds {
               const l = Math.hypot(lv.x, lv.z) || 1;
               hr = new HitReaction({ vx: 0, vy: 0, vz: 0 }, 0, 0, false, { runover: true, speed: sp, dirX: lv.x / l, dirZ: lv.z / l });
               // face along travel: the body folds forward over the bonnet and lands face-down, skidding that way
-              hr.kind = 'car';
               kind = 'runover';
             } else {
               const lvec = launchVelocity(lv.x, lv.z, sp);
               // face back toward the car, so the fall reads as being knocked backwards
               hr = new HitReaction(lvec, lvec.spin, 1.6);
-              hr.kind = 'car';
               kind = 'launch';
             }
+            hr.kind = 'car';
             // one clear hit per approach: the reaction owns them until they are up, and a short cool-down stops the
             // same chassis re-launching them the frame they get up while still overlapping.
             ped.hitCool = this.clock + 1.2;

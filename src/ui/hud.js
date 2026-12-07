@@ -1,7 +1,7 @@
 // Edge HUD (<= 15% of the screen): objective top-left, cash/heat top-right, minimap bottom-left,
 // fading prompts, dialogue subtitles, capture gauge, off-screen objective arrows.
 import * as THREE from 'three';
-import { settings } from '../core/settings.js';
+import { settings, keyLabel } from '../core/settings.js';
 
 const $ = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstChild; };
 const _v = new THREE.Vector3();
@@ -18,7 +18,7 @@ export class HUD {
       <div id="dlg"><div class="who"></div><div class="line"></div><div class="opts"></div></div>
       <div id="gaugeLbl">GETTING CAUGHT</div><div id="gauge"><div></div></div>
       <div id="speedo" class="num"></div><div id="radio"></div><div id="flash"></div>
-      <div id="title"><div class="t">GRAND THEFT <span>GPU</span></div><div class="k">WASD move · Mouse look · E interact · Esc pause · Click to capture mouse</div></div>
+      <div id="title"><div class="t">GRAND THEFT <span>GPU</span></div><div class="k">WASD move · Mouse look · F interact · Esc pause · Click to capture mouse</div></div>
     </div>`);
     document.body.appendChild(this.root);
     const q = (s) => this.root.querySelector(s);
@@ -136,7 +136,7 @@ export class HUD {
     this.setShown(this.el.title, this.titleT > 0);
     if (this.cache.calm !== settings.reducedMotion) this.root.classList.toggle('calm', (this.cache.calm = settings.reducedMotion));
     // The capture hint is only true while the mouse is free. Once pointer lock is held it is stale text.
-    if (this.titleT > 0) this.set('th', this.el.titleHint, `WASD move · Mouse look · E interact · Esc pause${document.pointerLockElement ? '' : ' · Click to capture mouse'}`);
+    if (this.titleT > 0) this.set('th', this.el.titleHint, `WASD move · Mouse look · ${keyLabel(settings.actionCode('interact'))} interact · Esc pause${document.pointerLockElement ? '' : ' · Click to capture mouse'}`);
     if (this.radioT !== undefined && (this.radioT -= dt) < 0) this.setShown(this.el.radio, false);
     if (this.flashT !== undefined && (this.flashT -= dt) < 0) this.el.flash.style.opacity = 0;
   }

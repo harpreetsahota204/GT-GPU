@@ -184,8 +184,8 @@ export function syncVehicleLights(scene, vehicles, camera, night, pixelHeight) {
         beamPool.geometry.attributes.aFade.array[nb++] = fade;
       }
     }
-    // taillights: the two lamp clusters, offset just behind the body surface. The glow is its own
-    // unfogged colour, so the fogged body can be almost gone while the red still reads.
+    // taillights: one glow on each side's lamp cluster. The glow is its own unfogged colour, so
+    // the fogged body can be almost gone while the red still reads.
     const lamps = v.tpl.lamps && v.tpl.lamps.tail;
     if (lamps && ng + lamps.length <= MAX_GLOWS) {
       const lampFade = clamp(1 - (dist - 100) / 60, 0, 1) * occFade;
@@ -529,28 +529,24 @@ function buildGeo(S, tris, ox, oy, oz) {
 }
 
 /**
- * Lamp centres (source-frame model space, ground at y = 0) split by side, for the night glow
- * points. Each side's aKind 3 / 4 vertices are averaged; models with a single centred lamp
- * cluster still produce one point per side at (nearly) the same place.
+ * Tail lamp centres (source-frame model space, ground at y = 0) split by side, for the night glow
+ * points. Each side's aKind 4 vertices are averaged; models with a single centred lamp cluster
+ * still produce one point per side at (nearly) the same place.
  *
  * Args:
  *   g: final body geometry (aKind and position).
  * Returns:
- *   { head: [[x, y, z]...], tail: [[x, y, z]...] }.
+ *   { tail: [[x, y, z]...] }.
  */
 function lampClusters(g) {
   const P = g.attributes.position.array, K = g.attributes.aKind.array;
-  const out = { head: [], tail: [] };
-  for (const [kind, key] of [[3, 'head'], [4, 'tail']]) {
-    const sides = [{ n: 0, x: 0, y: 0, z: 0 }, { n: 0, x: 0, y: 0, z: 0 }];
-    for (let i = 0; i < K.length; i += 3) {
-      if (K[i] !== kind) continue;
-      const x = P[i * 3], s = sides[x >= 0 ? 0 : 1];
-      s.n++; s.x += x; s.y += P[i * 3 + 1]; s.z += P[i * 3 + 2];
-    }
-    for (const s of sides) if (s.n) out[key].push([s.x / s.n, s.y / s.n, s.z / s.n]);
+  const sides = [{ n: 0, x: 0, y: 0, z: 0 }, { n: 0, x: 0, y: 0, z: 0 }];
+  for (let i = 0; i < K.length; i += 3) {
+    if (K[i] !== 4) continue;
+    const x = P[i * 3], s = sides[x >= 0 ? 0 : 1];
+    s.n++; s.x += x; s.y += P[i * 3 + 1]; s.z += P[i * 3 + 2];
   }
-  return out;
+  return { tail: sides.filter((s) => s.n).map((s) => [s.x / s.n, s.y / s.n, s.z / s.n]) };
 }
 
 /**

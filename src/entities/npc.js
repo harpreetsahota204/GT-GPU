@@ -14,12 +14,11 @@ const markerGeo = new THREE.OctahedronGeometry(0.16, 0);
 // (it cannot show through a wall) and texture-free; one extra draw call per visible marker.
 const markerOutlineMat = new THREE.MeshBasicMaterial({ color: 0x171426, side: THREE.BackSide });
 // 1.25 keeps the gem above the bloom threshold but not so far over it that the glow swallows the outline.
-const MARKER_GLOW = 1.25;
+export const MARKER_GLOW = 1.25;
 export function makeMarker(color = 0xB6F03C) {
   const m = new THREE.Mesh(markerGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(MARKER_GLOW) }));
   const outline = new THREE.Mesh(markerGeo, markerOutlineMat);
   outline.scale.setScalar(1.4);
-  outline.visible = true;
   m.add(outline);
   m.userData.outline = outline;
   m.scale.y = 1.5;

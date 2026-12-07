@@ -56,6 +56,13 @@ class TiledStrip {
 // directly through `realGround`, see buildStreets), with streets.json y only as the fallback where it is not.
 const groundAt = (x, z, fallback) => groundY(x, z, 200) ?? fallback;
 
+// Paint on the road (lane lines, edge lines, zebra crossings): pulled forward of the asphalt so it never z-fights,
+// and lit a little at night (uNight) so markings read as reflective paint after dark. The 'marks' key lets every
+// marking material share one compiled shader.
+const marksMat = () => toonMat({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }, {
+  key: 'marks', hooks: { emissive: 'totalEmissiveRadiance += diffuseColor.rgb * uNight * 0.3;' },
+});
+
 // The surface actually there within `win` m (default 1) of y, or null: ground = a list of the city's colliders (city.js
 // ground.all: terrain and roads; ground.roads: the road ribbon alone), rayed one by one, as each trimesh has its own
 // BVH from creation. Where a slab's back ramp or a corner's ramp meets the ground, and where the junction fill lies.
@@ -237,9 +244,7 @@ export function buildStreets(net, scene, cityGround = null) {
   // readable where the moonlit asphalt has gone dark without turning into neon (0.3 of diffuse is
   // enough to lift the line out of the asphalt, and bloom does the rest). uNight is 0 by day, so
   // the day colour is bit-for-bit what it was.
-  const mkMeshes = mk.meshes(toonMat({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }, {
-    key: 'marks', hooks: { emissive: 'totalEmissiveRadiance += diffuseColor.rgb * uNight * 0.3;' },
-  }));
+  const mkMeshes = mk.meshes(marksMat());
   const walkTex = loadTex('polyhaven-textures/hexagonal_concrete_paving/hexagonal_concrete_paving_color_1k.jpg');
   const walkMat = toonMat({ vertexColors: true, side: THREE.DoubleSide }, {
     key: 'walk',
@@ -463,9 +468,7 @@ export function buildCrossings(paths, net, scene) {
       count++;
     }
   }
-  let ms = s.meshes(toonMat({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }, {
-    key: 'marks', hooks: { emissive: 'totalEmissiveRadiance += diffuseColor.rgb * uNight * 0.3;' },
-  }));
+  let ms = s.meshes(marksMat());
   // One draw for every zebra stripe in the city. The tiled strip splits by 250 m cell, which is
   // ~40 draws for a set that is only ~15k triangles in total; culling it as a whole is cheaper.
   if (ms.length > 1) {

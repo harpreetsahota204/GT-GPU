@@ -150,6 +150,12 @@ export class Stunts {
     this.lastFt = null;
   }
 
+  /** Drop any jump in progress without a result (car changed, teleported). */
+  abortJump() {
+    this.hangTimer.reset();
+    if (this.hang.mode === 'live') this.hang.clear();
+  }
+
   /**
    * @param {number} dt fixed step, s
    * @param {{ curP: {x:number,y:number,z:number}, curQ: {x:number,z:number}, body: any, wheelsInContact(): number } | null} car
@@ -158,8 +164,7 @@ export class Stunts {
   step(dt, car) {
     if (car !== this.car) {
       this.car = car;
-      this.hangTimer.reset();
-      if (this.hang.mode === 'live') this.hang.clear();
+      this.abortJump();
       if (car) {
         this.lx = car.curP.x;
         this.ly = car.curP.y;
@@ -172,8 +177,7 @@ export class Stunts {
     const jump = Math.hypot(p.x - this.lx, p.y - this.ly, p.z - this.lz);
     this.lx = p.x; this.ly = p.y; this.lz = p.z;
     if (jump > 4) {
-      this.hangTimer.reset();
-      if (this.hang.mode === 'live') this.hang.clear();
+      this.abortJump();
       return;
     }
     const q = car.curQ, v = car.body.linvel();

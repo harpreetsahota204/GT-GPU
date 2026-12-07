@@ -473,13 +473,15 @@ export class Traffic {
     const h = v.heading(), fx = Math.sin(h), fz = Math.cos(h);
     // long vehicle: see a half-body further ahead and count the whole body as already advanced (gap measured from
     // the nose, not the centre), and use a slightly wider lane test because a bus is ~0.75 m wider than a car
-    const vision = ai.long ? 24 + ai.half : 24, laneTol = 1.7 + widthExtra(v), oncTol = 1.0 + widthExtra(v);
+    // nose: how far ahead of its centre the vehicle's nose is (a half-body for a long vehicle, 0 for a car)
+    const nose = ai.long ? ai.half : 0;
+    const vision = 24 + nose, laneTol = 1.7 + widthExtra(v), oncTol = 1.0 + widthExtra(v);
     let blockD = 1e9;
     ai.blocker = null; ai.blockBy = 'none';
     for (const o of vehicles) {
       if (o === v) continue;
       const ox = o.curP.x - p.x, oz = o.curP.z - p.z;
-      if (Math.abs(ox) > 30 + (ai.long ? ai.half : 0) || Math.abs(oz) > 30 + (ai.long ? ai.half : 0)) continue;
+      if (Math.abs(ox) > 30 + nose || Math.abs(oz) > 30 + nose) continue;
       // its nose, centre and tail: a long car crossing at an angle can have its centre 2 m off our path and its
       // nose on it (measured: pairs nudging each other over and over in the same junction mouths)
       // An oncoming car only counts when it's really in our lane (centre within 1.0 m of our path): on a narrow
@@ -510,7 +512,7 @@ export class Traffic {
         }
       }
       // gap from the nose for a long vehicle: its centre is half a body behind the point that must stop
-      const gap = ai.long ? fwd - ai.half : fwd;
+      const gap = fwd - nose;
       if (gap <= 0.5 || gap > vision || gap >= blockD) continue;
       // Right of way. Always yield to a car we follow (same direction). A crossing or oncoming car that ALSO has us
       // in its cone is a mutual block: without a rule both wait forever and the queues behind them freeze (measured:
@@ -526,11 +528,11 @@ export class Traffic {
     for (const q of this.g.peds ? this.g.peds.list : []) {
       if (q.reacting || !q.group.visible) continue;
       const dx = q.cur.x - p.x, dz = q.cur.z - p.z;
-      const reach = 16 + (ai.long ? ai.half : 0);
+      const reach = 16 + nose;
       if (Math.abs(dx) > reach || Math.abs(dz) > reach) continue;
       const fwd = dx * fx + dz * fz, lat = Math.abs(dx * -fz + dz * fx);
-      const gap = ai.long ? fwd - ai.half : fwd; // from the nose: a bus brakes while the person is still ahead of its centre
-      if (gap > 0 && fwd < 14 + (ai.long ? ai.half : 0) && lat < 1.9 + widthExtra(v) && gap < blockD) { blockD = gap; ai.blocker = null; ai.blockBy = 'ped'; }
+      const gap = fwd - nose; // from the nose: a bus brakes while the person is still ahead of its centre
+      if (gap > 0 && fwd < 14 + nose && lat < 1.9 + widthExtra(v) && gap < blockD) { blockD = gap; ai.blocker = null; ai.blockBy = 'ped'; }
     }
     // junction right of way: wait at the box edge for crossing/oncoming traffic to clear (see junction). Its stop
     // line already sits a half-body back for a long vehicle, and stopAt is how far the whole vehicle must still
@@ -539,25 +541,25 @@ export class Traffic {
     const stopAt = this.junction(v, dt);
     if (stopAt < 1e8 && stopAt + stand < blockD) { blockD = Math.max(0, stopAt + stand); ai.blocker = null; ai.blockBy = 'junction'; }
     // a one-way dead end: stop at its end (recycled out of view)
-    if (ai.deadEnd) { blockD = Math.min(blockD, stand + Math.max(0, ai.e.len - ai.s - 2 - (ai.long ? ai.half : 0))); ai.blockBy = 'deadend'; }
+    if (ai.deadEnd) { blockD = Math.min(blockD, stand + Math.max(0, ai.e.len - ai.s - 2 - nose)); ai.blockBy = 'deadend'; }
     const tram = this.g.tram;
     if (tram) {
       const dx = tram.curP.x - p.x, dz = tram.curP.z - p.z;
       const fwd = dx * fx + dz * fz, lat = Math.abs(dx * -fz + dz * fx);
-      const gap = ai.long ? fwd - ai.half - 3 : fwd - 3;
-      if (fwd > 0 && fwd < 26 + (ai.long ? ai.half : 0) && lat < 2.3 + widthExtra(v) && gap < blockD) { blockD = Math.max(0, gap); ai.blocker = null; ai.blockBy = 'tram'; }
+      const gap = fwd - nose - 3;
+      if (fwd > 0 && fwd < 26 + nose && lat < 2.3 + widthExtra(v) && gap < blockD) { blockD = Math.max(0, gap); ai.blocker = null; ai.blockBy = 'tram'; }
     }
     if (founderPos) {
       const dx = founderPos.x - p.x, dz = founderPos.z - p.z;
       const fwd = dx * fx + dz * fz, lat = Math.abs(dx * -fz + dz * fx);
-      const gap = ai.long ? fwd - ai.half : fwd;
-      if (gap > 0 && fwd < 14 + (ai.long ? ai.half : 0) && lat < 2.0 + widthExtra(v) && gap < blockD) { blockD = gap; ai.blocker = null; ai.blockBy = 'founder'; }
+      const gap = fwd - nose;
+      if (gap > 0 && fwd < 14 + nose && lat < 2.0 + widthExtra(v) && gap < blockD) { blockD = gap; ai.blocker = null; ai.blockBy = 'founder'; }
     }
     // speed: what every bend in the next 50 m allows (2.6 m/s^2 sideways, braking at 3 m/s^2 to reach it), instead of
     // slowing only once the steering error was already large — mid-corner, too late: cars ran wide onto the pavement.
     // A long vehicle corners at 1.1 m/s^2 sideways and brakes at 2 m/s^2: ~3.6 m/s on a 12 m arc.
     let target = path.speedLimit(ai.ps, ai.long ? LONG.aLat : 2.6, ai.long ? LONG.aBrake : 3, 50, ai.cruise);
-    if (blockD < 22 + (ai.long ? ai.half : 0)) target = Math.min(target, Math.max(0, (blockD - stand) * 0.7));
+    if (blockD < 22 + nose) target = Math.min(target, Math.max(0, (blockD - stand) * 0.7));
     ai.tgt = target; // telemetry: the speed it's aiming for
     const dv = target - speed;
     // Stopped (or stopping) for something: settle and stay put on a holding brake. Hysteresis: once held, it moves
@@ -582,7 +584,7 @@ export class Traffic {
     }
     v.ctrl.hold = true; // traffic never reverses: the brake is a brake at any speed (see Vehicle.fixedUpdate)
     v.ctrl.drift = false;
-    ai.blockT = speed < 0.3 && blockD > 22 + (ai.long ? ai.half : 0) ? ai.blockT + dt : 0;
+    ai.blockT = speed < 0.3 && blockD > 22 + nose ? ai.blockT + dt : 0;
     // stall clock: time without progress for ANY reason (stuck leader, queued behind one, mutual block at a junction)
     ai.stallT = Math.abs(speed) < 0.3 ? (ai.stallT || 0) + dt : 0;
   }

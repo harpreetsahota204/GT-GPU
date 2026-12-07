@@ -54,7 +54,8 @@ class Grid {
 function tunnelMouths(edges, { minDrop = 1.5, maxDist = 22 } = {}) {
   const surface = [];
   for (const e of edges) {
-    if (e.tunnel || e.layer || e.bridge || !DRIVABLE.has(e.class) || e.access === false || e.access === 'private') continue;
+    // surface streets only: a kept street bridge (drivableBridge) is a deck, not the ground a tunnel opens below
+    if (!drivableEdge(e) || e.drivableBridge) continue;
     if (!e.polyline || e.polyline.length < 2) continue;
     surface.push([e.polyline[0], e.polyline[e.polyline.length - 1]]);
   }

@@ -92,8 +92,7 @@ const surfaceStreetGrid = (streets) => segmentGrid(streets, (e) => DRIVABLE.has(
 // but keeps the street bridges gradeSep.js marks as drivable decks). Terrain over one of these is a reachable
 // poke-through; terrain over a tunnel/overpass ribbon is the hill that is supposed to be above it. A kept deck counts
 // across its whole top (sidewalks and run-on included), so no terrain shows through it anywhere.
-const playableStreetPredicate = drivableEdge;
-const playableStreetGrid = (streets) => segmentGrid(streets, playableStreetPredicate, (e) => (e.drivableBridge ? deckHalf(e) + 0.5 : (e.width_m || 8) * 0.5 + 1));
+const playableStreetGrid = (streets) => segmentGrid(streets, drivableEdge, (e) => (e.drivableBridge ? deckHalf(e) + 0.5 : (e.width_m || 8) * 0.5 + 1));
 
 // The y of the surface street directly under a point at height y: of the drivable streets whose carriageway covers
 // (x, z), the highest at or below y (+5 cm), or null. Streets at other levels overlap near the freeway ramps (Essex:

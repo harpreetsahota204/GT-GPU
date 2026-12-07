@@ -5,7 +5,7 @@
 // Lose her and she signs, and is poached straight on by the next rival: a new van run from the signing, a fee each time.
 import { ZONE } from '../world/band.js';
 import { Vehicle } from '../entities/vehicle.js';
-import { makeMarker } from '../entities/npc.js';
+import { makeMarker, MARKER_GLOW } from '../entities/npc.js';
 import { LaneAI } from './traffic.js';
 import { groundY } from '../core/physics.js';
 import { MinHeap } from '../utils/heap.js';
@@ -215,7 +215,7 @@ export class Poach {
     const old = this.rivalDef;
     this.rival++;
     const R = this.rivalDef;
-    v.marker.material.color.set(R.color).multiplyScalar(1.25);
+    v.marker.material.color.set(R.color).multiplyScalar(MARKER_GLOW);
     this.box = 0;
     const node = v.ai.dir > 0 ? v.ai.e.to : v.ai.e.from;
     this.setGoal(node, { x: this.goal.x, z: this.goal.z });

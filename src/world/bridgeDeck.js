@@ -20,8 +20,10 @@ const EXT = 3, STEP = 3;
 /** Pier spacing along the deck and square size (m). */
 const PIER_EVERY = 12, PIER_W = 1.0;
 
-/** Half-width of the deck top: carriageway, sidewalk slab, its 1.2 m back ramp and a 0.5 m margin to the parapet. */
-export const deckHalf = (e) => (e.width_m || 8) / 2 + WALK_W + 1.2 + 0.5;
+/** Half-width of a street's band: carriageway, sidewalk slab and the slab's 1.2 m back ramp. */
+const bandHalf = (e) => (e.width_m || 8) / 2 + WALK_W + 1.2;
+/** Half-width of the deck top: the street band plus a 0.5 m margin to the parapet. */
+export const deckHalf = (e) => bandHalf(e) + 0.5;
 
 // Height of the road ribbon (world triangles) at (x, z) closest to y within win, or null.
 function ribbonAt(pos, idx, x, z, y, win = 1.5) {
@@ -102,7 +104,7 @@ export function buildBridgeDecks(bridges, roads, ts, streets) {
   // abutment may not stand on their carriageway or sidewalk band. The street the deck continues is at deck level.
   const surface = streets.edges.filter((e) => drivableEdge(e) && !e.drivableBridge && e.polyline && e.polyline.length >= 2);
   const onStreet = (x, z, pad, deckY) => surface.some((e) => {
-    const keep = (e.width_m || 8) / 2 + WALK_W + 1.2 + pad;
+    const keep = bandHalf(e) + pad;
     for (let i = 1; i < e.polyline.length; i++) {
       const a = e.polyline[i - 1], b = e.polyline[i], dx = b[0] - a[0], dz = b[2] - a[2];
       const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz || 1e-12)));

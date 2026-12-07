@@ -89,7 +89,7 @@ export class PedView {
     // pitch only the body: the contact shadow (also in the group) must stay flat on the ground
     group.rotation.y = p.yaw;
     this.avatar.root.rotation.x = pitch;
-    if (r) { this.avatar.root.rotation.z = r.roll ? r.roll() : 0; this.avatar.updateLoco(0, dt); p.visY = undefined; return; }
+    if (r) { this.avatar.root.rotation.z = r.roll(); this.avatar.updateLoco(0, dt); p.visY = undefined; return; }
     // visual feet: on the surface under the body centre when grounded (a capsule resting on a kerb edge), climbing
     // and stepping down kerbs at walking-step speed rather than in one frame (kerbVisY)
     group.position.y = kerbVisY(p, group.position.y, dt, groundY);

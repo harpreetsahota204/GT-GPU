@@ -79,12 +79,14 @@ export function findStreetOverpasses(streets) {
     if (!DRIVABLE.has(u.class) || !isElevatedTag(u) || u.tunnel || u.access === false || u.access === 'private') continue;
     const P = u.polyline;
     if (!P || P.length < 2 || !atNode.has(u.from) || !atNode.has(u.to)) continue;
-    let steep = false;
-    for (let i = 1; i < P.length; i++) if (Math.abs(P[i][1] - P[i - 1][1]) > Math.hypot(P[i][0] - P[i - 1][0], P[i][2] - P[i - 1][2]) * MAX_GRADE) steep = true;
+    // RoadNet would drop a bridge steeper than MAX_GRADE anywhere along it, so don't keep one
+    const steep = P.some((p, i) => i > 0 && Math.abs(p[1] - P[i - 1][1]) > Math.hypot(p[0] - P[i - 1][0], p[2] - P[i - 1][2]) * MAX_GRADE);
     if (steep) continue;
     const halfU = (u.width_m || 8) / 2;
     const best = new Map(); // lower edge -> its crossing with the least clearance
     for (let i = 1; i < P.length; i++) {
+      // search reach: this bridge's half width + the 2 m margin + 12 m headroom for the half width of a street
+      // beneath (the exact halfU + s.half + 2 test below decides)
       const a = P[i - 1], b = P[i], reach = halfU + 2 + 12;
       const seen = new Set();
       for (let ix = Math.floor((Math.min(a[0], b[0]) - reach) / CELL); ix <= Math.floor((Math.max(a[0], b[0]) + reach) / CELL); ix++)
@@ -114,7 +116,8 @@ export function findStreetOverpasses(streets) {
  * shared streets.json object (city.js, RoadNet, props, the district index) sees the same edges. Idempotent: a
  * second call finds and marks the same edges and changes nothing.
  *
- * Returns { bridges, crossings, examples } for the boot log: examples like "Harrison Street over Beale Street (10.0 m)".
+ * Returns { bridges, crossings, examples, found }: counts and examples like "Harrison Street over Beale Street
+ * (10.0 m)" for the boot log, and `found` (findStreetOverpasses' result) for city.js to build the decks from.
  */
 export function markDrivableBridges(streets) {
   const found = findStreetOverpasses(streets);
