@@ -26,7 +26,7 @@ What is in the slice:
 
 ## Play locally
 
-Requirements: **Node.js 22.12+** (or 20.19+) and ~1 GB of free disk for assets.
+Requirements: **Node.js 22.12+** and ~1 GB of free disk for assets.
 
 ```bash
 git clone https://github.com/harpreetsahota204/GT-GPU.git
@@ -71,24 +71,24 @@ previous Claude Code settings; Nexus keeps a backup under `~/.nexus/`). Full doc
 
 ## Controls
 
-| Key                      | Action                                        |
-| ------------------------ | --------------------------------------------- |
-| WASD / arrows            | move (camera-relative) · drive                |
-| Mouse (click to capture) | look                                          |
-| Shift                    | sprint on foot · ride faster · boost in a car |
-| Z / CapsLock             | toggle walk                                   |
-| E                        | talk / grab / advance dialogue                |
-| F or Enter               | get in / out of a car                         |
-| Space                    | jump on foot · handbrake drift in a car       |
-| C                        | cycle driving cameras                         |
-| R                        | put a stuck car back onto the nearest lane    |
-| Q                        | switch radio station while driving            |
-| N                        | toggle night                                  |
-| Esc                      | pause                                         |
+| Key                      | Action                                                                   |
+| ------------------------ | ------------------------------------------------------------------------ |
+| WASD / arrows            | move (camera-relative) · drive                                           |
+| Mouse (click to capture) | look                                                                     |
+| Shift                    | sprint on foot · ride faster · boost in a car                            |
+| Z / CapsLock             | toggle walk                                                              |
+| F (E works too)          | interact: talk · grab · advance dialogue · get in / out of a car or bike |
+| Enter                    | get in / out of a car or bike · advance dialogue                         |
+| Space                    | jump on foot · handbrake drift in a car                                  |
+| C                        | cycle driving cameras                                                    |
+| R                        | put a stuck car back onto the nearest lane                               |
+| Q                        | switch radio station while driving                                       |
+| N                        | toggle night                                                             |
+| Esc                      | pause                                                                    |
 
 Movement and car keys can be rebound from the pause menu (Esc), which also has a **Reduced motion**
 toggle that removes camera shake and capture hitstop. Both settings persist in `localStorage`
-under `gtgpu.settings.v1`.
+under `gtgpu.settings.v1`. Interact is bound to F by default and can be rebound from the same menu; E is a fixed alias of the interact verb, so remapping F does not remove E.
 
 `?test=1` enables the developer harness: key `0` runs the in-browser self-test, `1`–`4` set up
 scenarios, `9` records telemetry and `\`, `-`, `Home` run geometry and animation probes. See
