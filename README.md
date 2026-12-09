@@ -96,15 +96,16 @@ scenarios, `9` records telemetry and `\`, `-`, `Home` run geometry and animation
 
 ## Development
 
-| Command               | What it does                                                                    |
-| --------------------- | ------------------------------------------------------------------------------- |
-| `npm run dev`         | Vite dev server with hot reload                                                 |
-| `npm run build`       | production build into `dist/`                                                   |
-| `npm test`            | unit tests (`node:test`, pure modules)                                          |
-| `npm run check`       | game invariants: asset refs, street graph, sidewalks, lane paint, navmesh       |
-| `npm run smoke`       | builds, serves `dist`, boots in headless Chrome, requires the self-test to pass |
-| `npm run verify`      | `test` + `lint` + `typecheck` + `format:check` + `check` + `build`              |
-| `npm run attribution` | regenerate `ATTRIBUTION.md` from `tools/catalog.json`                           |
+| Command                 | What it does                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| `npm run dev`           | Vite dev server with hot reload                                                 |
+| `npm run build`         | production build into `dist/`                                                   |
+| `npm test`              | unit tests (`node:test`, pure modules)                                          |
+| `npm run test:coverage` | local unit-test coverage report via Node's built-in test runner                 |
+| `npm run check`         | game invariants: asset refs, street graph, sidewalks, lane paint, navmesh       |
+| `npm run smoke`         | builds, serves `dist`, boots in headless Chrome, requires the self-test to pass |
+| `npm run verify`        | `test` + `lint` + `typecheck` + `format:check` + `check` + `build`              |
+| `npm run attribution`   | regenerate `ATTRIBUTION.md` from `tools/catalog.json`                           |
 
 A change is ready to review when `npm run verify` and `npm run smoke` pass. The browser smoke
 test uses your installed Google Chrome; no browser download is required.

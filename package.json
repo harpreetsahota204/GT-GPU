@@ -13,6 +13,7 @@
     "preview": "vite preview",
     "check": "node tools/check",
     "test": "node --test \"test/unit/*.test.js\"",
+    "test:coverage": "node --test --experimental-test-coverage \"test/unit/*.test.js\"",
     "test:watch": "node --test --watch \"test/unit/*.test.js\"",
     "lint": "eslint src tools test",
     "typecheck": "tsc",
